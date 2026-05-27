@@ -1,0 +1,58 @@
+# 敏感配置
+config.py
+instance/*.db
+*.db
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.py[cod]
+*$py.class
+
+# 虚拟环境
+venv/
+ENV/
+env/
+.venv/
+
+# IDE 配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 日志和临时文件
+*.log
+*.tmp
+*.temp
+*.cache
+
+# 上传文件和检测结果（按需保留）
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+app/static/results/*
+!app/static/results/.gitkeep
+app/static/alerts/*
+!app/static/alerts/.gitkeep
+
+# 模型文件（如果模型太大，可以注释掉这一行）
+# interference_models/*.bin
+# interference_models/*.xml
+# models/*.pt
+
+# Docker 相关
+.dockerignore
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/

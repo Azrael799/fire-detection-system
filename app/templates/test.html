@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header">上传控制</div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data" id="testForm">
+                    <div class="mb-3">
+                        <label class="form-label">测试类型</label>
+                        <select name="type" class="form-select" {% if result and result.type == 'video' %}disabled{% endif %}>
+                            <option value="image">图片测试</option>
+                            <option value="video" {% if result and result.type == 'video' %}selected{% endif %}>视频测试</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">上传文件</label>
+                        <input type="file" name="file" class="form-control" accept="image/*,video/*" 
+                               {% if not (result and result.type == 'video') %}required{% endif %} 
+                               {% if result and result.type == 'video' %}disabled{% endif %}>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">置信度阈值: <span id="confVal">{{conf_val if conf_val else 0.25}}</span></label>
+                        <input type="range" name="conf" class="form-range" min="0.1" max="0.9" step="0.05" 
+                               value="{{conf_val if conf_val else 0.25}}" id="confInput" 
+                               oninput="document.getElementById('confVal').innerText = this.value"
+                               {% if result and result.type == 'video' %}disabled{% endif %}>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">IoU 阈值: <span id="iouVal">{{iou_val if iou_val else 0.45}}</span></label>
+                        <input type="range" name="iou" class="form-range" min="0.1" max="0.9" step="0.05" 
+                               value="{{iou_val if iou_val else 0.45}}" id="iouInput" 
+                               oninput="document.getElementById('iouVal').innerText = this.value"
+                               {% if result and result.type == 'video' %}disabled{% endif %}>
+                    </div>                    
+                    <button type="submit" class="btn btn-primary w-100" id="submitBtn" 
+                            {% if result and result.type == 'video' %}disabled{% endif %}>
+                        {{ '视频检测中...' if result and result.type == 'video' else '开始检测' }}
+                    </button>
+                    
+                    {% if result and result.type == 'video' %}
+                    <div class="mt-2 text-center">
+                        <a href="{{ url_for('main.test') }}" class="text-secondary" style="font-size: 0.9em; text-decoration: none;">停止并测试新文件</a>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">测试结果预览</div>
+            <div class="card-body text-center bg-black" id="preview-body" style="min-height: 400px; display: flex; align-items: center; justify-content: center;">
+                {% if result %}
+                    {% if result.type == 'image' %}
+                        <div class="position-relative d-inline-block" id="image-container">
+                            <img id="preview-img" 
+                                 src="{{ url_for('static', filename='results/' + result.file_path) }}" 
+                                 data-res-path="{{ url_for('static', filename='results/' + result.file_path) }}"
+                                 data-raw-path="{{ url_for('static', filename='results/' + result.raw_file_path) }}"
+                                 class="img-fluid" style="max-height: 500px;">
+                            <div id="box-overlay" style="display: none; border: 2px solid #ef4444; position: absolute; pointer-events: none;">
+                                <span id="box-label" style="background: #ef4444; color: white; font-size: 12px; font-weight: bold; position: absolute; top: -20px; left: -2px; padding: 2px 6px; white-space: nowrap;"></span>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="w-100 h-100 d-flex align-items-center justify-content-center">
+                                <img src="{{ url_for('main.video_feed') }}" class="img-fluid" style="max-height: 500px; width: auto;">
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <p class="text-secondary">等待上传文件以预览结果...</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header">数据反馈</div>
+            <div class="card-body" id="feedback-body">
+                {% if result %}
+                    <div class="row mb-2">
+                        <div class="col-6" style="color: #cbd5e1;">平均置信度：</div>
+                        <div class="col-6 fw-bold" style="color: #38bdf8;" id="stat-conf">{{ "%.2f"|format(result.avg_conf * 100) }}%</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6" style="color: #cbd5e1;">{{ '单帧推理' if result.type == 'video' else '推理速度' }}：</div>
+                        <div class="col-6 fw-bold text-success" id="stat-speed">{{ result.fps if result.type == 'image' else 0 }} ms</div>
+                    </div>
+                    <div class="row mb-3 pb-2" style="border-bottom: 1px solid #334155;">
+                        <div class="col-6" style="color: #cbd5e1;">检测数量：</div>
+                        <div class="col-6 fw-bold text-white" id="stat-count">{{ result.count }} 个</div>
+                    </div>
+
+                    {% if result.type == 'image' and result.count > 0 %}
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #94a3b8;">查看独立目标</label>
+                            <select id="targetSelect" class="form-select" data-details='{{ result.details | tojson }}'>
+                                <option value="">-- 全部 --</option>
+                                {% for detail in result.details %}
+                                <option value="{{ loop.index0 }}">{{ detail.label }} ({{ detail.conf }}%)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="p-2 rounded" style="background-color: #1e293b;">
+                            <div class="row mb-2"><div class="col-5">类型：</div><div id="dt-type" class="col-7 fw-bold">None</div></div>
+                            <div class="row mb-2"><div class="col-5">置信度：</div><div id="dt-conf" class="col-7 fw-bold">None</div></div>
+                        </div>
+                    {% elif result.type == 'video' %}
+                        <div class="alert alert-secondary text-center mt-4" style="font-size: 0.8rem;">视频流监测中...</div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center" style="color: #64748b; padding: 20px;">请先上传文件</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/testing.js') }}"></script>
+<script>
+    // 初始化测试模块逻辑
+    TestModule.initAutoSubmit("{{ url_for('main.test') }}");
+    TestModule.initTargetSelector();
+    
+    {% if result and result.type == 'video' %}
+        TestModule.initStatsPolling("{{ url_for('main.video_stats') }}");
+    {% endif %}
+</script>
+{% endblock %}

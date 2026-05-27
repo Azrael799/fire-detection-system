@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="settings-wrapper">
+        <div class="settings-sidebar">
+            <div class="px-3 mb-3">
+                <h6 class="text-uppercase small fw-bold">个人设置</h6>
+            </div>
+            <div class="nav flex-column nav-pills" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+                <button class="nav-link active" id="v-pills-account-tab" data-bs-toggle="pill" data-bs-target="#v-pills-account" type="button" role="tab">
+                    <i class="bi bi-person-badge"></i> 账号与常规
+                </button>
+                <button class="nav-link" id="v-pills-smtp-tab" data-bs-toggle="pill" data-bs-target="#v-pills-smtp" type="button" role="tab">
+                    <i class="bi bi-envelope-paper"></i> 邮件服务 (SMTP)
+                </button>
+                <button class="nav-link" id="v-pills-model-tab" data-bs-toggle="pill" data-bs-target="#v-pills-model" type="button" role="tab">
+                    <i class="bi bi-cpu"></i> 模型库管理
+                </button>
+            </div>
+        </div>
+
+        <div class="settings-content">
+            <div class="tab-content" id="v-pills-tabContent">
+                
+                <div class="tab-pane fade show active" id="v-pills-account" role="tabpanel">
+                    <div class="card shadow-sm">
+                        <div class="card-header py-3">
+                            <h5 class="mb-0">账号与常规配置</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <form method="POST" action="{{ url_for('main.settings') }}">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">登录用户名</label>
+                                    <input type="text" class="form-control" name="username" value="{{ current_user.username }}" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">网络摄像头地址 (IP Webcam)</label>
+                                    <input type="text" class="form-control" name="ip_camera_url" value="{{ current_user.ip_camera_url or '' }}" placeholder="http://10.228.185.187:8080/video">
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">收件人邮箱 (接警邮箱)</label>
+                                    <input type="email" class="form-control" name="alert_email" value="{{ current_user.alert_email or '' }}" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">设置新密码</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" name="new_password" placeholder="留空则保持不变">
+                                        <button class="btn btn-outline-secondary toggle-password" type="button"><i class="bi bi-eye"></i></button>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">保存基础配置</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="v-pills-smtp" role="tabpanel">
+                    <div class="card shadow-sm">
+                        <div class="card-header py-3">
+                            <h5 class="mb-0">SMTP 发件服务器</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <form method="POST" action="{{ url_for('main.settings') }}">
+                                <input type="hidden" name="username" value="{{ current_user.username }}">
+                                <input type="hidden" name="alert_email" value="{{ current_user.alert_email }}">
+                                
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">发件人邮箱账户</label>
+                                    <input type="email" class="form-control" 
+                                        name="sender_email" 
+                                        value="{{ current_user.sender_email if current_user.sender_email else '' }}"  placeholder="如:example@qq.com">
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">邮箱授权码 (SMTP)</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" 
+                                            name="sender_auth_code" 
+                                            value="{{ current_user.sender_auth_code if current_user.sender_auth_code else '' }}"  placeholder="对应邮箱的SMTP">
+                                        <button class="btn btn-outline-secondary toggle-password" type="button"><i class="bi bi-eye"></i></button>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">保存邮件服务器设置</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="v-pills-model" role="tabpanel">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-dark text-white py-3">
+                            <h5 class="mb-0 text-white">OpenVINO 模型库管理</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-4">
+                                <div class="badge bg-success p-2 px-3 fs-6">
+                                    当前装载: {{ current_model_name }}
+                                </div>
+                            </div>
+                            
+                            <form method="POST" action="{{ url_for('main.load_model') }}" class="mb-4">
+                                <label class="form-label fw-bold">选择模型 (.xml)</label>
+                                <div class="input-group">
+                                    <select class="form-select" name="selected_model">
+                                        {% for model in available_models %}
+                                            <option value="{{ model }}" {% if model == current_model_name %}selected{% endif %}>{{ model }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="btn btn-warning fw-bold" type="submit">执行切换</button>
+                                </div>
+                                <small class="text-muted">系统会自动寻找同名的 .bin 权重文件</small>
+                            </form>
+
+                            <hr style="border-color: #eee;">
+
+                            <form method="POST" action="{{ url_for('main.upload_model') }}" enctype="multipart/form-data">
+                                <label class="form-label fw-bold">上传新模型 (需包含 .xml 和 .bin)</label>
+                                <div class="input-group">
+                                    <input type="file" class="form-control" name="model_files" accept=".xml,.bin" multiple required>
+                                    <button class="btn btn-primary" type="submit">上传并解压</button>
+                                </div>
+                                <div class="form-text mt-2">
+                                    提示：请同时选中两个文件后点击上传。
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+
+{% endblock %}

@@ -1,0 +1,22 @@
+import os
+
+class Config:
+    # 基础路径配置
+    BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+    # 密钥 (用于Session加密，随便写一串乱码)
+    SECRET_KEY = os.environ.get('SECRET_KEY') or 'your-secret-key-here'
+
+    # 数据库配置 (SQLite)
+    SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(BASE_DIR, 'instance', 'database.db')
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # 文件上传与结果保存路径
+    UPLOAD_FOLDER = os.path.join(BASE_DIR, 'app','static', 'uploads')
+    RESULT_FOLDER = os.path.join(BASE_DIR, 'app','static', 'results')
+    MODELS_PATH = os.path.join(BASE_DIR, 'interference_models')
+
+    SMTP_SERVER = "smtp.qq.com"  # QQ邮箱的SMTP服务器
+    SMTP_PORT = 465              # SSL 端口
+    SENDER_EMAIL = "your-email@qq.com"  # 发件邮箱
+    SENDER_PASSWORD = "your-email-auth-code"  # 邮箱授权码
